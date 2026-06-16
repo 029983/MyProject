@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚦 交通监控智能分析系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4a90d9 0%, #357abd 100%);
+            color: white;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .header-nav {
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-link {
+            padding: 8px 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            text-decoration: none;
+            color: white;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .nav-link.active {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .model-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            padding: 8px 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.success {
+            background: #2ed573;
+            box-shadow: 0 0 8px rgba(46, 213, 115, 0.7);
+        }
+
+        .status-dot.error {
+            background: #ff6b6b;
+            box-shadow: 0 0 8px rgba(255, 107, 107, 0.7);
+        }
+
+        .status-dot.loading {
+            background: #ffa502;
+            box-shadow: 0 0 8px rgba(255, 165, 2, 0.7);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .video-section {
+            flex: 4;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+            min-width: 0;
+        }
+
+        .video-container {
+            flex: 1;
+            background: #1a1a2e;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            min-height: 400px;
+        }
+
+        .video-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .video-placeholder {
+            color: #666;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .video-controls {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            width: 45px;
+            height: 45px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            background: #4a90d9;
+            color: white;
+        }
+
+        .control-btn:hover:not(:disabled) {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(74, 144, 217, 0.4);
+        }
+
+        .control-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .control-btn.play {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(135deg, #34c759 0%, #28a745 100%);
+        }
+
+        .control-btn.pause {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(135deg, #ff9500 0%, #ff6b35 100%);
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speed-btn {
+            padding: 8px 15px;
+            border: 1px solid #4a90d9;
+            background: white;
+            color: #4a90d9;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .speed-btn:hover {
+            background: #4a90d9;
+            color: white;
+        }
+
+        .speed-btn.active {
+            background: #4a90d9;
+            color: white;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .progress-bar .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #4a90d9 0%, #357abd 100%);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-bar .progress::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border: 2px solid #4a90d9;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .timestamps {
+            font-size: 12px;
+            color: #666;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .features-section {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .features-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .features-row .checkbox-item {
+            padding: 8px 15px;
+        }
+
+        .stats-panel {
+            flex: 1;
+            width: 250px;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #2c5282;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: background 0.3s ease;
+        }
+
+        .checkbox-item:hover {
+            background: rgba(74, 105, 189, 0.15);
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #4a69bd;
+        }
+
+        .checkbox-item span {
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #4a90d9;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .traffic-lights-panel {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .light {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            opacity: 0.3;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+
+        .light.red {
+            background: linear-gradient(135deg, #ff4757 0%, #c0392b 100%);
+            border: 3px solid #ff6b6b;
+        }
+
+        .light.red.active {
+            opacity: 1;
+            box-shadow: 0 0 20px rgba(255, 71, 87, 0.7);
+        }
+
+        .light.green {
+            background: linear-gradient(135deg, #34c759 0%, #28a745 100%);
+            border: 3px solid #34c759;
+        }
+
+        .light.green.active {
+            opacity: 1;
+            box-shadow: 0 0 20px rgba(52, 199, 89, 0.7);
+        }
+
+        .plate-result {
+            width: 100%;
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border: 2px solid #34c759;
+            border-radius: 8px;
+            color: #28a745;
+            font-size: 18px;
+            font-weight: bold;
+            font-family: 'Consolas', monospace;
+            text-align: center;
+        }
+
+        .violation-alert {
+            background: rgba(255, 59, 48, 0.1);
+            border: 2px solid #ff3b30;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            animation: blink 1s ease-in-out infinite;
+            display: none;
+        }
+
+        .violation-alert.active {
+            display: block;
+        }
+
+        .violation-text {
+            color: #cc0000;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .btn-upload {
+            width: 100%;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #34c759 0%, #28a745 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-upload:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(52, 199, 89, 0.3);
+        }
+
+        .btn-upload:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-close {
+            width: 100%;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #ff3b30 0%, #cc0000 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-close:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 59, 48, 0.3);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .features-panel {
+                width: 100%;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .video-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .progress-bar {
+                order: -1;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🚦 交通监控智能分析系统</h1>
+            <div class="header-nav">
+                <a href="/" class="nav-link active">实时监控</a>
+                <a href="/stats" class="nav-link">数据分析</a>
+            </div>
+            <div id="modelStatus" class="model-status">
+                <span class="status-dot loading"></span>
+                <span>模型加载中...</span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="video-section">
+                <div class="video-container">
+                    <img id="videoFrame" alt="视频监控">
+                    <div id="videoPlaceholder" class="video-placeholder">
+                        <p>点击下方"上传视频"按钮开始分析</p>
+                    </div>
+                </div>
+
+                <div class="video-controls">
+                    <button id="openVideoBtn" class="btn-upload">
+                        🎬 上传视频
+                    </button>
+                    <button id="backwardBtn" class="control-btn" title="后退" disabled>
+                        ⏪
+                    </button>
+                    <button id="playPauseBtn" class="control-btn play" title="播放/暂停" disabled>
+                        ▶
+                    </button>
+                    <button id="forwardBtn" class="control-btn" title="前进" disabled>
+                        ⏩
+                    </button>
+                    <div class="speed-control">
+                        <button class="speed-btn" data-speed="0.5">0.5x</button>
+                        <button class="speed-btn active" data-speed="1">1x</button>
+                        <button class="speed-btn" data-speed="1.5">1.5x</button>
+                        <button class="speed-btn" data-speed="2">2x</button>
+                    </div>
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress" style="width: 0%"></div>
+                    </div>
+                    <div class="timestamps" id="timestamps">00:00 / 00:00</div>
+                </div>
+
+                <div class="features-section">
+                    <div class="panel-title">⚙️ 功能模块</div>
+                    <div class="features-row">
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="targetDetect" checked>
+                            <span>🎯 目标识别</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="trafficLightDetect" checked>
+                            <span>🚦 红绿灯检测</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="carsDetect" checked>
+                            <span>🚗 车流检测</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="peopleDetect" checked>
+                            <span>👥 人流检测</span>
+                        </label>
+
+                    </div>
+                    <button id="closeVideoBtn" class="btn-close" disabled>
+                        ⏹️ 停止播放
+                    </button>
+                </div>
+            </div>
+
+            <aside class="stats-panel">
+                <div class="stat-card">
+                    <div class="stat-value" id="peopleCount">0</div>
+                    <div class="stat-label">👥 行人</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="carsCount">0</div>
+                    <div class="stat-label">🚗 车辆</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="motorsCount">0</div>
+                    <div class="stat-label">🏍️ 摩托</div>
+                </div>
+
+                <div class="traffic-panel">
+                    <div class="panel-title">🚦 红绿灯状态</div>
+                    <div class="traffic-lights-panel">
+                        <div id="redLight" class="light red">🔴</div>
+                        <div id="greenLight" class="light green">🟢</div>
+                    </div>
+                </div>
+
+                <div class="violation-panel">
+                    <div class="panel-title">🚨 违规检测</div>
+                    <div id="violationAlert" class="violation-alert">
+                        <div class="violation-text" id="violationText">检测到违规</div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <input type="file" id="fileInput" accept="video/*, .mp4, .avi, .flv, .mov, .wmv, .mkv, .webm, .m4v, .mpg, .mpeg, .3gp, .ts">
+
+    <script>
+        const modelStatus = document.getElementById('modelStatus');
+        const videoFrame = document.getElementById('videoFrame');
+        const videoPlaceholder = document.getElementById('videoPlaceholder');
+        const openVideoBtn = document.getElementById('openVideoBtn');
+        const closeVideoBtn = document.getElementById('closeVideoBtn');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const backwardBtn = document.getElementById('backwardBtn');
+        const forwardBtn = document.getElementById('forwardBtn');
+        const progressBar = document.getElementById('progressBar');
+        const timestamps = document.getElementById('timestamps');
+        const speedButtons = document.querySelectorAll('.speed-btn');
+
+        const peopleCount = document.getElementById('peopleCount');
+        const carsCount = document.getElementById('carsCount');
+        const motorsCount = document.getElementById('motorsCount');
+        const redLight = document.getElementById('redLight');
+        const greenLight = document.getElementById('greenLight');
+        const violationAlert = document.getElementById('violationAlert');
+        const violationText = document.getElementById('violationText');
+
+        const targetDetect = document.getElementById('targetDetect');
+        const trafficLightDetect = document.getElementById('trafficLightDetect');
+        const carsDetect = document.getElementById('carsDetect');
+        const peopleDetect = document.getElementById('peopleDetect');
+
+        let isPlaying = false;
+        let currentSpeed = 1;
+        let totalFrames = 0;
+        let currentFrame = 0;
+
+        function updateModelStatus(loaded, message) {
+            if (loaded) {
+                modelStatus.innerHTML = '<span class="status-dot success"></span><span>' + message + '</span>';
+                openVideoBtn.disabled = false;
+            } else {
+                modelStatus.innerHTML = '<span class="status-dot error"></span><span>' + message + '</span>';
+                openVideoBtn.disabled = true;
+            }
+        }
+
+        function pollData() {
+            fetch('/api/video_feed')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.frame) {
+                        videoFrame.src = 'data:image/jpeg;base64,' + data.frame;
+                        videoPlaceholder.style.display = 'none';
+                    }
+                    if (data.people !== undefined) peopleCount.textContent = data.people;
+                    if (data.cars !== undefined) carsCount.textContent = data.cars;
+                    if (data.motors !== undefined) motorsCount.textContent = data.motors;
+                    if (data.traffic_light) {
+                        redLight.classList.remove('active');
+                        greenLight.classList.remove('active');
+                        if (data.traffic_light === 'red') redLight.classList.add('active');
+                        else if (data.traffic_light === 'green') greenLight.classList.add('active');
+                    }
+                    if (data.violation) {
+                        violationText.textContent = data.violation;
+                        violationAlert.classList.add('active');
+                    } else {
+                        violationAlert.classList.remove('active');
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function updateVideoInfo() {
+            fetch('/api/get_video_info')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        totalFrames = data.total_frames;
+                        currentFrame = data.current_frame;
+                        isPlaying = !data.is_paused;
+                        currentSpeed = data.play_speed;
+
+                        if (totalFrames > 0) {
+                            const progress = (currentFrame / totalFrames) * 100;
+                            progressBar.querySelector('.progress').style.width = progress + '%';
+                            timestamps.textContent = formatTime(currentFrame, data.fps) + ' / ' + formatTime(totalFrames, data.fps);
+                        }
+
+                        playPauseBtn.textContent = isPlaying ? '⏸' : '▶';
+                        playPauseBtn.classList.toggle('pause', !isPlaying);
+                        playPauseBtn.classList.toggle('play', isPlaying);
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function formatTime(frame, fps) {
+            const totalSeconds = Math.floor(frame / fps);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            return minutes.toString().padStart(2, '0') + ':' + seconds.toString().padStart(2, '0');
+        }
+
+        function checkModelStatus() {
+            fetch('/api/model_status')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.loaded) {
+                        updateModelStatus(true, '模型已加载');
+                    } else {
+                        updateModelStatus(false, '模型加载失败');
+                    }
+                })
+                .catch(() => {
+                    updateModelStatus(false, '连接失败');
+                });
+        }
+
+        openVideoBtn.addEventListener('click', () => {
+            document.getElementById('fileInput').click();
+        });
+
+        document.getElementById('fileInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const formData = new FormData();
+                formData.append('video', file);
+
+                try {
+                    const response = await fetch('/api/open_video', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        totalFrames = data.total_frames;
+                        openVideoBtn.disabled = true;
+                        closeVideoBtn.disabled = false;
+                        playPauseBtn.disabled = false;
+                        backwardBtn.disabled = false;
+                        forwardBtn.disabled = false;
+                        isPlaying = true;
+                        startPolling();
+                    }
+                } catch (error) {
+                    console.error('视频上传失败:', error);
+                }
+            }
+        });
+
+        closeVideoBtn.addEventListener('click', () => {
+            fetch('/api/close_video', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        openVideoBtn.disabled = false;
+                        closeVideoBtn.disabled = true;
+                        playPauseBtn.disabled = true;
+                        backwardBtn.disabled = true;
+                        forwardBtn.disabled = true;
+                        videoFrame.src = '';
+                        videoPlaceholder.style.display = 'block';
+                        violationAlert.classList.remove('active');
+                        stopPolling();
+                    }
+                });
+        });
+
+        playPauseBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                fetch('/api/pause_video', { method: 'POST' });
+            } else {
+                fetch('/api/resume_video', { method: 'POST' });
+            }
+        });
+
+        backwardBtn.addEventListener('click', () => {
+            fetch('/api/seek_to', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ frame: Math.max(0, currentFrame - 100) })
+            });
+        });
+
+        forwardBtn.addEventListener('click', () => {
+            fetch('/api/seek_to', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ frame: Math.min(totalFrames - 1, currentFrame + 100) })
+            });
+        });
+
+        speedButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const speed = parseFloat(btn.dataset.speed);
+                currentSpeed = speed;
+                speedButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                fetch('/api/set_speed', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ speed: speed })
+                });
+            });
+        });
+
+        progressBar.addEventListener('click', (e) => {
+            if (totalFrames === 0) return;
+            const rect = progressBar.getBoundingClientRect();
+            const percent = (e.clientX - rect.left) / rect.width;
+            const frame = Math.floor(percent * totalFrames);
+            fetch('/api/seek_to', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ frame: frame })
+            });
+        });
+
+        function updateFeatures() {
+            const features = {
+                target_detect: targetDetect.checked,
+                traffic_light_detect: trafficLightDetect.checked,
+                cars_detect: carsDetect.checked,
+                people_detect: peopleDetect.checked
+            };
+
+            fetch('/api/update_features', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(features)
+            });
+        }
+
+        targetDetect.addEventListener('change', updateFeatures);
+        trafficLightDetect.addEventListener('change', updateFeatures);
+        carsDetect.addEventListener('change', updateFeatures);
+        peopleDetect.addEventListener('change', updateFeatures);
+
+        let pollingInterval = null;
+        let videoInfoInterval = null;
+
+        function startPolling() {
+            if (!pollingInterval) {
+                pollData();
+                pollingInterval = setInterval(pollData, 100);
+                videoInfoInterval = setInterval(updateVideoInfo, 500);
+            }
+        }
+
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                clearInterval(videoInfoInterval);
+                pollingInterval = null;
+                videoInfoInterval = null;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(checkModelStatus, 500);
+        });
+    </script>
+</body>
+</html>
