@@ -177,7 +177,3 @@ MP4、AVI、FLV、MOV、WMV、MKV、WebM、M4V、MPEG、3GP、TS
 1. 首次运行需要下载YOLOv3权重（约240MB）
 2. 建议使用GPU加速，CPU推理速度较慢
 3. 部分视频格式可能需要安装额外解码器
-
-## 许可证
-
-MIT License
